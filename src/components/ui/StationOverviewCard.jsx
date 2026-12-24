@@ -17,6 +17,7 @@ export default function StationOverviewCard({
   view,
   loading,
   error,
+  onRetry,
   defaultOpen = true,
   onOpenCopilot,
   onOpenWhatIf,
@@ -56,6 +57,8 @@ export default function StationOverviewCard({
                 <div className="text-[11px] text-ice-300/70 leading-snug">
                   {connection.detail} Station status is <b>unknown</b>; no operational state is being claimed.
                 </div>
+                <p className="text-[11px] text-ice-300">Retrying automatically. The server may be starting.</p>
+                {onRetry && <button type="button" onClick={onRetry} className="text-xs text-ice-accent underline">Retry overview</button>}
                 {error && <div className="text-[10px] text-ice-300/40">{error.kind}{error.status ? ` ${error.status}` : ''}</div>}
               </div>
             )}

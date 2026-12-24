@@ -33,12 +33,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -r requirements-dev.txt playwright
       - run: python -m pytest -q
+      - name: Build the client for the disposable API
+        working-directory: .
+        run: npm ci && VITE_API_BASE_URL=http://127.0.0.1:8000 npm run build
       - name: Verify production startup, data persistence and both station clients
         env:
           POLARTWIN_ENVIRONMENT: production
-          POLARTWIN_CORS_ORIGINS: '["https://twin.example.org"]'
+          POLARTWIN_CORS_ORIGINS: '["https://twin.example.org","http://127.0.0.1:4173"]'
           POLARTWIN_DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
           POLARTWIN_TIMESCALEDB_ENABLED: 'false'
         run: |
@@ -52,6 +55,11 @@ jobs:
             test "$count" -gt 0
             if [ "$attempt" = 2 ]; then test "$count" = "$previous"; fi
             previous=$count
+            if [ "$attempt" = 2 ]; then
+              (cd .. && npm run preview -- --host 127.0.0.1 --strictPort) &
+              curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:4173/
+              python ../scripts/browser_stations.py
+            fi
             kill "$pid"
             wait "$pid" || true
           done

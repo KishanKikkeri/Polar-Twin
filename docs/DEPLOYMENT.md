@@ -43,8 +43,8 @@ Use:
 - Build: `npm run build`
 - Output: `dist`
 
-Set:
-`VITE_API_BASE_URL=https://polartwin-api.onrender.com`
+Copy the actual origin from the Render dashboard. Replace the placeholder below.
+`VITE_API_BASE_URL=https://YOUR-SERVICE.onrender.com`
 
 Then redeploy.
 
@@ -64,7 +64,7 @@ Redeploy the backend.
 3. Overview and assets resolve from the Render API.
 4. Telemetry is returned with provenance metadata.
 5. No CORS errors appear in the browser.
-6. `https://polartwin-api.onrender.com/health` returns HTTP 200 and database status `ok`.
+6. `https://YOUR-SERVICE.onrender.com/health` returns HTTP 200 and database status `ok`.
 
 ## Secrets
 

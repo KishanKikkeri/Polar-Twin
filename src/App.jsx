@@ -199,6 +199,7 @@ export default function App() {
               view={view}
               loading={twinLoading}
               error={twin?.errors?.overview}
+              onRetry={refreshTwin}
               defaultOpen={viewMode === 'map'}
               onOpenCopilot={() => setCopilotOpen(true)}
               onOpenWhatIf={() => setWhatIfOpen(true)}
