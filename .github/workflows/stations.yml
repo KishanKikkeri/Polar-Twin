@@ -1,0 +1,57 @@
+name: Station delivery
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm test && npm run build
+        env:
+          VITE_API_BASE_URL: https://api.example.org
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: localtest
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 4s --health-retries 12
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Verify production startup, data persistence and both station clients
+        env:
+          POLARTWIN_ENVIRONMENT: production
+          POLARTWIN_CORS_ORIGINS: '["https://twin.example.org"]'
+          POLARTWIN_DATABASE_URL: postgresql://postgres:localtest@127.0.0.1:5432/postgres
+          POLARTWIN_TIMESCALEDB_ENABLED: 'false'
+        run: |
+          export POLARTWIN_AUTH_SECRET=$(openssl rand -hex 32)
+          for attempt in 1 2; do
+            sh start.sh &
+            pid=$!
+            curl --retry 45 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/health
+            node ../scripts/check-stations.mjs http://127.0.0.1:8000 https://twin.example.org
+            count=$(psql "$POLARTWIN_DATABASE_URL" -Atc 'select count(*) from telemetry_readings')
+            test "$count" -gt 0
+            if [ "$attempt" = 2 ]; then test "$count" = "$previous"; fi
+            previous=$count
+            kill "$pid"
+            wait "$pid" || true
+          done

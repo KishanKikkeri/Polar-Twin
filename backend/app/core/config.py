@@ -10,7 +10,7 @@ has no usable default outside development/test (see ``validate_for_runtime``).
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Marker value: refused at startup when environment == "production".
@@ -33,6 +33,14 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://polartwin:polartwin@localhost:5432/polartwin",
         description="SQLAlchemy URL. Local-dev default only; override in any shared environment.",
     )
+    @field_validator("database_url")
+    @classmethod
+    def normalize_postgres(cls, value: str) -> str:
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix):]
+        return value
+
     database_echo: bool = False
     timescaledb_enabled: bool = Field(
         default=True,

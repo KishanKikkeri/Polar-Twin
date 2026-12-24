@@ -1,4 +1,5 @@
 # POLARTWIN
+[Deployment and verification](docs/DEPLOYMENT.md)
 
 **Smart India Hackathon 2026 — Problem Statement SIH26060**  
 *"Digital Platform for efficient remote management of Indian Antarctic Research Stations"*  

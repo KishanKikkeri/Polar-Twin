@@ -1,54 +1,38 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { apiClient } from '../services/api/client.js'
 import { loadStationTwin, mergeRefresh } from '../services/twin/loadStationTwin.js'
 
-const DEFAULT_POLL_MS = 30000
-
-// Loads station metadata + overview + assets from the backend for the active
-// station and refreshes them periodically. Resets on station switch and
-// cancels in-flight requests so a slow response for station A can never
-// overwrite station B. Returns { twin, loading, refresh }:
-//   twin    StationTwinData for `stationId` (null until the first attempt settles)
-//   loading true until the first attempt for this station settles
-//   refresh function to trigger an immediate re-fetch
-// A failed first attempt yields twin.connection === 'unavailable' (NOT null),
-// so the UI can tell "still checking" from "backend down".
-export function useStationTwin(stationId, { client = apiClient, pollMs = DEFAULT_POLL_MS } = {}) {
-  const [state, setState] = useState({ stationId: null, twin: null })
-
-  const runFetch = useCallback(async (signal) => {
-    if (!stationId) return
-    const next = await loadStationTwin(client, stationId, { signal })
-    setState((prev) => ({
-      stationId,
-      twin: mergeRefresh(prev.stationId === stationId ? prev.twin : null, next),
-    }))
-  }, [stationId, client])
-
+export function useStationTwin(stationId, { client = apiClient, pollMs = 30000 } = {}) {
+  const [state, setState] = useState(null)
+  const refreshRef = useRef(null)
+  const refresh = useCallback(() => refreshRef.current?.(), [])
   useEffect(() => {
-    if (!stationId) {
-      setState({ stationId: null, twin: null })
-      return undefined
-    }
-    let cancelled = false
+    setState(null)
+    if (!stationId) return
     const controller = new AbortController()
-    setState({ stationId, twin: null })
-
-    runFetch(controller.signal)
-    const id = setInterval(() => {
-      if (!cancelled) runFetch(controller.signal)
-    }, pollMs)
-
-    return () => {
-      cancelled = true
-      controller.abort()
-      clearInterval(id)
+    const { signal } = controller
+    let timer, pending
+    let failures = 0
+    function run() {
+      if (pending || signal.aborted) return pending
+      clearTimeout(timer)
+      pending = loadStationTwin(client, stationId, { signal }).then(next => {
+        if (signal.aborted) return
+        setState(prev => mergeRefresh(prev?.stationId === stationId ? prev : null, next))
+        failures = next.connection === 'connected' ? 0 : failures + 1
+        const delay = failures ? Math.min(pollMs, 2000 * 2 ** Math.min(4, failures - 1)) : pollMs
+        timer = setTimeout(run, delay)
+      }).finally(() => { pending = null })
+      return pending
     }
-  }, [stationId, runFetch, pollMs])
-
-  const twin = state.twin && state.twin.stationId === stationId ? state.twin : null
-  const refresh = useCallback(() => runFetch(), [runFetch])
-
-  return { twin, loading: Boolean(stationId) && twin === null, refresh }
+    refreshRef.current = run
+    run()
+    return () => {
+      refreshRef.current = null
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [stationId, client, pollMs])
+  const twin = state?.stationId === stationId ? state : null
+  return { twin, loading: Boolean(stationId) && !twin, refresh }
 }
-

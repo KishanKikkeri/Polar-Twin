@@ -20,9 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    url = get_settings().database_url
-    safe_url = url.split("@")[-1] if "@" in url else url
-    logging.info("Seeding database at %s", safe_url)
+    logging.info("Seeding configured database")
 
     with get_session_factory()() as session:
         result = seed(session, reset_telemetry=args.reset, with_telemetry=not args.topology_only)

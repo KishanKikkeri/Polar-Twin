@@ -26,6 +26,7 @@ All telemetry is labelled with explicit `provenance`; seeded data is
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    settings.validate_for_runtime()
     configure_logging(level=settings.log_level, json_logs=settings.log_json)
 
     app = FastAPI(

@@ -302,5 +302,7 @@ class TokenRequest(BaseModel):
 
 @router.post("/auth/token", summary="Generate a dev/test bearer token")
 def mint_token(req: TokenRequest) -> dict[str, str]:
+    if get_settings().environment.lower() not in {"development", "test"}:
+        raise HTTPException(status_code=404, detail="Token minting is disabled")
     token = create_token(user_id=req.user_id, roles=req.roles, station_ids=req.station_ids)
     return {"access_token": token, "token_type": "Bearer"}
