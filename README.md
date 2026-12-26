@@ -1,5 +1,6 @@
 # POLARTWIN
 [Deployment and verification](docs/DEPLOYMENT.md)
+Run the dashboard and API together with PostgreSQL using the [single-origin setup](docs/DEPLOYMENT.md#single-origin-deployment).
 
 **Smart India Hackathon 2026 — Problem Statement SIH26060**  
 *"Digital Platform for efficient remote management of Indian Antarctic Research Stations"*  

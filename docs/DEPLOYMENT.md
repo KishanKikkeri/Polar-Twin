@@ -83,3 +83,15 @@ node scripts/check-stations.mjs "$VITE_API_BASE_URL" "$FRONTEND_ORIGIN"
 ```
 
 It exercises the application client, CORS, database readiness, both overviews, assets and telemetry from the past 30 days. Old seed data can age out. A successful check does not imply real station connectivity. For rollback redeploy the previous compatible application revision and retain the database. Take a backup before schema changes.
+
+## Single-origin deployment
+
+The root Dockerfile serves the Vite build and FastAPI from one origin. Compose starts the application alongside a private PostgreSQL service with a named volume. From the repository root generate the values once and store them privately for subsequent restarts.
+
+```sh
+export TWIN_DB_PASSWORD=$(openssl rand -hex 24)
+export POLARTWIN_AUTH_SECRET=$(openssl rand -hex 32)
+docker compose up -d --build --wait
+```
+
+Open http://127.0.0.1:8080. Use docker compose down to stop while preserving data. Keep the original password for the existing volume. To use a managed database, deploy only the root Dockerfile with POLARTWIN_DATABASE_URL and POLARTWIN_AUTH_SECRET supplied by the host. The application reads PORT. Keep ingress private until access controls are configured. No separate client URL or cross-origin configuration is needed for this variant.

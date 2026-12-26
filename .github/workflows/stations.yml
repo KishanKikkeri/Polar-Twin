@@ -63,3 +63,18 @@ jobs:
             kill "$pid"
             wait "$pid" || true
           done
+  bundled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright
+          export POLARTWIN_AUTH_SECRET=$(openssl rand -hex 32)
+          export TWIN_DB_PASSWORD=$(openssl rand -hex 24)
+          trap 'docker compose logs --tail=25 dashboard; docker compose down' EXIT
+          docker compose up --build -d --wait --wait-timeout 180
+          TWIN_BROWSER_URL=http://127.0.0.1:8080 python scripts/browser_stations.py

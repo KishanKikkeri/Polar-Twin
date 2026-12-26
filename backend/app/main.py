@@ -3,6 +3,8 @@
 Run locally:  uvicorn app.main:app --reload   (from the backend/ directory)
 """
 
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -52,6 +54,9 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    web = Path(__file__).resolve().parents[1] / "web"
+    if (web / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=web, html=True), name="dashboard")
     return app
 
 

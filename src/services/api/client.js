@@ -61,7 +61,7 @@ export function resolveBaseUrl(raw) {
 
 /** Reads VITE_API_BASE_URL (undefined outside Vite, e.g. under `node --test`). */
 export function readEnvBaseUrl() {
-  return import.meta.env?.VITE_API_BASE_URL
+  return import.meta.env?.VITE_API_BASE_URL || (import.meta.env?.PROD ? globalThis.location?.origin : undefined)
 }
 
 /** Reads VITE_API_TIMEOUT_MS (e.g. 60000) or falls back to DEFAULT_TIMEOUT_MS. */
